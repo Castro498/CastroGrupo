@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Organizador de Sala</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #333;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            padding: 20px;
+            display: none;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        input,
+        select,
+        button {
+            padding: 10px;
+            margin: 5px;
+            border-radius: 8px;
+            border: none;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        .group {
+            border-left: 6px solid #667eea;
+            padding: 10px;
+            margin: 10px 0;
+            background: #f9f9f9;
+            border-radius: 10px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: #764ba2;
+            color: white;
+            font-size: 12px;
+        }
+
+        .rank {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .challenge {
+            background: #eef2ff;
+            padding: 6px;
+            border-radius: 8px;
+            margin: 4px 0;
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        .lock {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+        }
+
+        .lock-box {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="lock" id="login">
+        <div class="lock-box">
+            <h2>🔐 Acesso</h2>
+            <input type="text" id="nomeUser" placeholder="Seu nome"><br>
+            <select id="periodo">
+                <option value="manha">Manhã</option>
+                <option value="tarde">Tarde</option>
+            </select>
+            <select id="turma"></select><br><br>
+            <button onclick="entrar()">Entrar</button>
+        </div>
+    </div>
+
+    <div class="container" id="app">
+        <h1>🎓 Organizador de Sala</h1>
+
+        <div class="card">
+            <h2>👤 Cadastrar Aluno</h2>
+            <input type="text" id="nomeAluno" placeholder="Nome do aluno">
+            <button onclick="addAluno()">Adicionar</button>
+            <p><b>Sala:</b> <span id="infoSala"></span></p>
+        </div>
+
+        <div class="card">
+            <h2>👥 Formar Grupos</h2>
+            <button onclick="criarGrupos()">Criar Grupos</button>
+        </div>
+
+        <div class="card">
+            <h2>🏆 Ranking</h2>
+            <div id="ranking"></div>
+        </div>
+
+        <div class="card">
+            <h2>🏆 Grupos</h2>
+            <div id="grupos"></div>
+        </div>
+
+        <div class="footer">Sistema gamificado 📚🎮</div>
+    </div>
+
+    <script>
+        let alunos = [];
+        let grupos = [];
+        let turmaAtual = "";
+        let periodoAtual = "";
+
+        const desafios = [
+            { nome: "Organizar carteiras", pontos: 10 },
+            { nome: "Limpar quadro", pontos: 8 },
+            { nome: "Recolher lixo", pontos: 12 },
+            { nome: "Organizar materiais", pontos: 15 },
+            { nome: "Arrumar mochilas", pontos: 5 }
+        ];
+
+        const turmasManha = ["6º1", "6º2", "6º3", "6º4", "7º1", "7º2", "7º3", "7º4", "8º1", "8º2", "8º3", "8º4", "9º1", "9º2", "9º3", "9º4"];
+        const turmasTarde = ["1º1", "1º2", "1º3", "1º4", "2º1", "2º2", "2º3", "2º4", "3º1", "3º2", "3º3"];
+
+        function atualizarTurmas() {
+            let periodo = document.getElementById("periodo").value;
+            let turmaSelect = document.getElementById("turma");
+            turmaSelect.innerHTML = "";
+            let lista = periodo === "manha" ? turmasManha : turmasTarde;
+            lista.forEach(t => {
+                let opt = document.createElement("option");
+                opt.value = t;
+                opt.textContent = t;
+                turmaSelect.appendChild(opt);
+            });
+        }
+
+        function entrar() {
+            let nome = document.getElementById("nomeUser").value;
+            periodoAtual = document.getElementById("periodo").value;
+            turmaAtual = document.getElementById("turma").value;
+
+            if (!nome || !turmaAtual) return alert("Preencha tudo!");
+
+            document.getElementById("login").style.display = "none";
+            document.getElementById("app").style.display = "block";
+
+            document.getElementById("infoSala").textContent = turmaAtual + " - " + periodoAtual;
+        }
+
+        function addAluno() {
+            let nome = document.getElementById("nomeAluno").value;
+            if (!nome) return alert("Digite nome");
+
+            alunos.push({ nome, turma: turmaAtual, periodo: periodoAtual });
+            document.getElementById("nomeAluno").value = "";
+        }
+
+        function criarGrupos() {
+            grupos = [];
+            let alunosTurma = alunos.filter(a => a.turma === turmaAtual);
+            let copia = [...alunosTurma];
+
+            while (copia.length > 0) {
+                let grupo = copia.splice(0, 3);
+                grupos.push({ alunos: grupo, pontos: 0, desafios: [], foto: false, turma: turmaAtual });
+            }
+
+            mostrarGrupos();
+            atualizarRanking();
+        }
+
+        function mostrarGrupos() {
+            let div = document.getElementById("grupos");
+            div.innerHTML = "";
+
+            grupos.forEach((g, i) => {
+                let el = document.createElement("div");
+                el.className = "group";
+
+                let nomes = g.alunos.map(a => a.nome).join(", ");
+
+                let desafiosHTML = desafios.map((d, idx) =>
+                    `<div class="challenge">
+<input type="checkbox" onchange="toggleDesafio(${i},${idx})"> ${d.nome} (${d.pontos})
+</div>`).join("");
+
+                el.innerHTML = `
+<b>Grupo ${i + 1}</b> <span class="badge">${g.pontos} pts</span><br>
+Alunos: ${nomes}<br><br>
+${desafiosHTML}
+<input type="file" onchange="enviarFoto(${i},this)">
+<button onclick="entregar(${i})">Entregar</button>
+`;
+
+                div.appendChild(el);
+            });
+        }
+
+        function toggleDesafio(i, d) {
+            let g = grupos[i];
+            if (!g.desafios.includes(d)) g.desafios.push(d);
+            else g.desafios = g.desafios.filter(x => x !== d);
+        }
+
+        function enviarFoto(i, input) {
+            if (input.files.length > 0) grupos[i].foto = true;
+        }
+
+        function entregar(i) {
+            let g = grupos[i];
+            if (!g.foto) return alert("Envie foto!");
+            if (g.desafios.length === 0) return alert("Escolha desafios!");
+
+            let total = 0;
+            g.desafios.forEach(d => total += desafios[d].pontos);
+
+            g.pontos += total;
+            g.desafios = [];
+            g.foto = false;
+
+            mostrarGrupos();
+            atualizarRanking();
+        }
+
+        function atualizarRanking() {
+            let r = document.getElementById("ranking");
+            let ordenado = [...grupos].sort((a, b) => b.pontos - a.pontos);
+
+            r.innerHTML = ordenado.map((g, i) =>
+                `<div class="rank">${i + 1}º lugar - ${g.pontos} pts</div>`
+            ).join("");
+        }
+
+        atualizarTurmas();
+        document.getElementById("periodo").addEventListener("change", atualizarTurmas);
+    </script>
+
+</body>
+
+</html>
